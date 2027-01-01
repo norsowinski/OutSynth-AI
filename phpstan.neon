@@ -1,0 +1,7 @@
+parameters:
+    level: 5
+    paths:
+        - src
+        - bin/outsynth
+        - public/index.php
+    tmpDir: storage/phpstan

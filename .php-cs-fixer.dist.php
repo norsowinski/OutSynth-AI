@@ -1,0 +1,32 @@
+<?php
+declare(strict_types=1);
+return (new PhpCsFixer\Config())
+ ->setRules([
+ '@PSR12'=>true,
+ 'single_quote'=>true,
+ 'no_unused_imports'=>true,
+ 'binary_operator_spaces'=>true,
+ 'concat_space'=>['spacing'=>'one'],
+ 'whitespace_after_comma_in_array'=>true,
+ 'trim_array_spaces'=>true,
+ 'array_indentation'=>true,
+ 'method_argument_space'=>['on_multiline'=>'ensure_fully_multiline'],
+ 'blank_line_before_statement'=>['statements'=>['return','throw','try']],
+ 'class_attributes_separation'=>['elements'=>['method'=>'one']],
+ 'single_line_empty_body'=>false,
+ 'single_line_throw'=>false,
+ 'braces_position'=>['allow_single_line_anonymous_functions'=>false],
+ 'control_structure_braces'=>true,
+ 'statement_indentation'=>true,
+ 'single_import_per_statement'=>true,
+ 'spaces_inside_parentheses'=>true,
+ 'space_after_semicolon'=>true,
+ 'no_extra_blank_lines'=>true,
+ 'ternary_operator_spaces'=>true,
+ 'types_spaces'=>true,
+ 'function_declaration'=>true,
+ 'no_spaces_after_function_name'=>true,
+ 'cast_spaces'=>true,
+ 'no_multiple_statements_per_line'=>true,
+ ])
+ ->setFinder(PhpCsFixer\Finder::create()->in(__DIR__)->exclude(['vendor','node_modules','storage','coverage'])->append([__DIR__.'/bin/outsynth']));

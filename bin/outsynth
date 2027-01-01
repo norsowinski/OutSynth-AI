@@ -1,0 +1,116 @@
+<?php
+
+declare(strict_types=1);
+use OutSynth\Config;
+use OutSynth\Engine;
+use OutSynth\MachineLearning\Datasets;
+use OutSynth\MachineLearning\Models;
+use OutSynth\Storage\Database;
+use OutSynth\Hardware\References;
+use OutSynth\Hardware\Measurements;
+use OutSynth\Simulation\Comparison;
+use OutSynth\Simulation\Traffic;
+use OutSynth\Benchmark\Performance;
+use OutSynth\Administration\Admin;
+
+$loader = dirname(__DIR__) . '/vendor/autoload.php';
+require $_composer_autoload_path ?? $loader;
+if (PHP_SAPI !== 'cli') {
+    exit(1);
+}
+$help = 'OutSynth AI ' . Engine::VERSION . ' — Detect the synthetic.
+install | database:migrate | system:check | config:validate | version
+admin:create NAME (password via stdin, 14–72 bytes)
+dataset:generate NAME COUNT SEED | dataset:import NAME | dataset:export NAME
+hardware:import [csv] | hardware:export [csv] | network:import | network:export
+hardware:record [csv] | hardware:measurements | compare [COUNT] [SEED]
+model:train NAME [JSON options] | model:queue NAME [JSON options] | model:run JOB
+model:list | model:evaluate ID [DATASET] | model:activate ID | model:deactivate | model:rollback
+model:import | model:validate ID [DATASET] | model:export ID
+simulate [COUNT] [SEED] | benchmark [COUNT] | storage:cleanup
+Imports read stdin. Exports and reports use stdout.';
+
+try {
+    $command = $argv[1] ?? 'help';
+    $arg = $argv[2] ?? '';
+    $extra = $argv[3] ?? '';
+    if ($command === 'help' || $command === 'version') {
+        echo ($command === 'help' ? $help : Engine::VERSION) . PHP_EOL;
+        exit;
+    }
+    $config = new Config();
+    $c = $config->values;
+    $db = new Database($c['storage']);
+    if (in_array($command, ['install', 'database:migrate'], true)) {
+        $db->migrate();
+        echo "Schema 3\n";
+        exit;
+    }
+    $engine = new Engine($config, $db);
+    $c = $engine->config;
+    $models = new Models($db);
+    $sets = new Datasets($db);
+    $refs = new References($db);
+    $read = static function () use ($c): string {
+        $input = stream_get_contents(STDIN, $c['import_bytes'] + 1);
+        if (strlen($input) > $c['import_bytes']) {
+            throw new InvalidArgumentException('Input too large');
+        }
+
+        return $input;
+    };
+    $json = static fn () => json_decode($read(), true, 16, JSON_THROW_ON_ERROR);
+    $options = static fn () => json_decode($extra ?: '{}', true, 8, JSON_THROW_ON_ERROR) + ['type' => $c['ml']['type']];
+    $integer = static function (string $value): int {
+        if (!ctype_digit($value)) {
+            throw new InvalidArgumentException('Expected positive integer');
+        }
+
+        return (int) $value;
+    };
+    $result = match($command) {
+        'system:check' => ['php' => PHP_VERSION, 'driver' => $db->sqlite ? 'sqlite' : 'mysql', 'schema' => 3, 'active' => $models->active()?->id],
+        'config:validate' => ['valid' => true, 'mode' => $c['mode'], 'warning' => $c['mode'] === 'monitor' ? null : 'Experimental enforcement can deny legitimate traffic. Models run only in monitor mode.'],
+        'admin:create' => (new Admin($db))->create($arg, rtrim(fgets(STDIN, 80), "\r\n")),
+        'dataset:generate' => $sets->import($arg, Traffic::run($c, $integer($extra), $integer($argv[4] ?? '42'))['dataset']),
+        'dataset:import' => $sets->import($arg, $json()),
+        'dataset:export' => $sets->export($arg),
+        'hardware:import' => $refs->save('hardware', $arg === 'csv' ? References::fromCsv($read()) : $json()),
+        'hardware:record' => (new Measurements($db, $c))->import($arg === 'csv' ? Measurements::fromCsv($read()) : $json()),
+        'hardware:measurements' => (new Measurements($db, $c))->read(),
+        'compare' => Comparison::trial($c, $db, $integer($arg ?: '100'), $integer($extra ?: '42')),
+        'network:import' => $refs->save('network', $json()),
+        'hardware:export' => $arg === 'csv' ? References::csv($refs->read('hardware')) : $refs->read('hardware'),
+        'network:export' => $refs->read('network'),
+        'model:queue' => $models->queue($arg, $options()),
+        'model:run' => $models->run($arg)->id,
+        'model:train' => $models->train($arg, $options(), fn ($s) => fwrite(STDERR, json_encode($s) . PHP_EOL))->id,
+        'model:list' => array_map(static function (array $row) use ($models): array {
+            $model = $models->get($row['id'], (bool) $row['validated']);
+
+            $validated = (bool) $row['validated'];
+
+            $local = $validated || !($model->metadata['quarantined'] ?? false);
+
+            return $row + ['source' => $local ? ($model->metadata['source'] ?? 'unknown') : 'unverified', 'scope' => $validated ? 'monitor' : 'quarantine', 'test' => $local ? ($model->metadata['test'] ?? null) : null];
+        }, $db->query('SELECT id,created,validated FROM @models ORDER BY created DESC LIMIT 100')),
+        'model:evaluate' => $extra ? $models->evaluateIndependent($arg, $extra) : $models->get($arg, true)->metadata['test'],
+        'model:validate' => $models->validateImport($arg, $extra ?: null),
+        'model:activate' => $models->promote($arg),
+        'model:rollback' => $models->promote(null, true),
+        'model:deactivate' => $models->promote(null),
+        'model:export' => $models->get($arg)->serialize(),
+        'model:import' => $models->import($read()),
+        'simulate' => Traffic::run($c, $integer($arg ?: '100'), $integer($extra ?: '42'), $models->active())['summary'],
+        'benchmark' => Performance::run($integer($arg ?: '100')),
+        'storage:cleanup' => ['removed' => $db->cleanup(time())],
+        default => throw new InvalidArgumentException('Unknown command. Run help.')
+    };
+    if ($result !== null) {
+        $output = is_string($result) ? $result : json_encode($result, JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT);
+        echo $output . (str_ends_with($output, "\n") ? '' : PHP_EOL);
+    }
+} catch (Throwable $e) {
+    fwrite(STDERR, ($e instanceof InvalidArgumentException || $e instanceof JsonException ? $e->getMessage() : 'Operation failed. Check configuration, storage and input.') . PHP_EOL);
+    exit(1);
+}

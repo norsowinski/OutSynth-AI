@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="no-referrer">
+    <meta name="robots" content="noindex, nofollow, nosnippet, noimageindex, noarchive">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; form-action 'self'; base-uri 'none'">
+    <title>Hardware lab · OutSynth AI</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="stylesheet" href="./dashboard.css">
+    <script defer src="./dashboard.js"></script>
+    <script type="module" src="./lab.js"></script>
+  </head>
+  <body>
+    <aside>
+      <a class="brand" href="/dashboard"><span aria-hidden="true"></span>OutSynth AI</a>
+      <nav id="lab-menu" aria-label="Dashboard">
+        <a href="/dashboard">OutSynth Dashboard</a>
+        <a href="/lab.html" aria-current="page">Hardware measurement lab</a>
+      </nav>
+      <footer>Detect the synthetic.</footer>
+    </aside>
+    <main>
+      <header>
+        <span>OutSynth Dashboard</span>
+        <div>
+          <button id="theme" type="button">Theme</button>
+          <a id="lab-sign-in" href="/dashboard">Sign in</a>
+          <form id="lab-logout" method="post" action="/dashboard" hidden>
+            <input type="hidden" name="csrf">
+            <button name="action" value="logout">Sign out</button>
+          </form>
+        </div>
+      </header>
+      <h1>Hardware measurement lab</h1>
+      <section>
+        <p>Run a voluntary local benchmark on a device you are authorized to test. The browser will inspect graphics, rendering consistency, CPU timing and memory access. You can review the result before sharing a file with your operator.</p>
+        <label>Known CPU model <input id="cpu" maxlength="96" autocomplete="off"></label>
+        <label>Known GPU model <input id="gpu" maxlength="96" autocomplete="off"></label>
+        <label>Environment <select id="environment">
+          <option value="unknown">Unknown</option><option value="physical">Physical device</option>
+          <option value="vm">Virtual machine</option><option value="vps">VPS</option>
+        </select></label>
+        <p>Optional metadata comes from your device inventory. Leave unknown fields blank and omit identifiers.</p>
+        <button id="run">Run benchmark</button>
+        <button id="stop" disabled>Cancel</button>
+        <p role="status" id="status">Ready. Keep this tab visible during the run.</p>
+        <pre id="result"></pre>
+        <button id="json" disabled>Export JSON</button>
+        <button id="csv" disabled>Export CSV</button>
+      </section>
+      <footer class="developer-credit">OutSynth AI · Developed by <a href="https://github.com/norsowinski" target="_blank" rel="noopener noreferrer">Norbert Sowinski</a></footer>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,4 @@
+<phpunit bootstrap="bootstrap.php" cacheDirectory=".phpunit.cache" colors="false" failOnWarning="true" failOnRisky="true">
+<testsuites><testsuite name="OutSynth"><directory>tests</directory></testsuite></testsuites>
+<source><include><directory>src</directory></include></source>
+</phpunit>

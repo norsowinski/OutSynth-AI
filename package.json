@@ -1,0 +1,14 @@
+{
+  "name": "outsynth-ai",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "build": "node client/build.js"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.58.2",
+    "wabt": "1.0.39",
+    "prettier": "3.8.1"
+  }
+}
