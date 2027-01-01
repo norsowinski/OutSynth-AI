@@ -21,9 +21,10 @@ const id = cli(["model:train", "synthetic", '{"type":"logistic","epochs":25}'])
   .toString()
   .trim();
 cli(["model:activate", id]);
+const port = process.argv[2] ?? "8765";
 const server = spawn(
   "php",
-  ["-S", "127.0.0.1:8765", "-t", "public", "public/index.php"],
+  ["-S", `127.0.0.1:${port}`, "-t", "public", "public/index.php"],
   { env, stdio: "inherit" },
 );
 server.on("exit", (code) => process.exit(code ?? 1));
