@@ -1,0 +1,15 @@
+name: Feature request
+description: Propose a local detection, administration or integration improvement.
+title: "[Feature] "
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: Operator workflow and desired outcome
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Verification and privacy considerations
+      description: Describe a synthetic test and any additional data collection needed.
