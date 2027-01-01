@@ -1,0 +1,24 @@
+name: Bug report
+description: Report a reproducible OutSynth AI problem with synthetic data.
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: Keep credentials, raw browser signals, session IDs, private data and security vulnerabilities out of public issues. See SECURITY.md for private reporting.
+  - type: input
+    id: version
+    attributes:
+      label: OutSynth AI version
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: PHP, database and browser versions
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Reproduction steps and expected and observed behavior
+      description: Include a minimal synthetic fixture and a redacted error message.
+    validations:
+      required: true
