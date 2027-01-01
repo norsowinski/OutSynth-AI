@@ -61,7 +61,7 @@ jobs:
           OUTSYNTH_TEST_USER: test
           OUTSYNTH_TEST_PASSWORD: ${{ format('ci-{0}-{1}', github.run_id, github.run_attempt) }}
   browsers:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
