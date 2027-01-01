@@ -1,0 +1,81 @@
+name: Quality
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  php:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php: ['8.3', '8.4', '8.5']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: pdo_sqlite, pdo_mysql, mbstring, dom, xml, xmlwriter
+          coverage: xdebug
+      - run: composer validate --strict
+      - run: composer install --no-interaction --prefer-dist
+      - run: composer audit --locked
+      - run: find src config public dashboard database tests examples benchmarks -name '*.php' -print0 | xargs -0 -n1 php -l
+      - run: php -l bin/outsynth
+      - run: composer lint
+      - run: composer analyse
+      - run: vendor/bin/phpunit --coverage-text --coverage-clover coverage/clover.xml
+      - run: php tests/Integration/concurrency.php
+      - if: matrix.php == '8.5'
+        run: php benchmarks/evaluate.php > coverage/synthetic-evaluation.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverage-${{ matrix.php }}
+          path: coverage/
+      - run: composer install --no-dev --optimize-autoloader --no-interaction
+      - run: php bin/outsynth install
+      - run: php bin/outsynth system:check
+  database:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        image: ['mysql:8.4', 'mariadb:11.4']
+    services:
+      sql:
+        image: ${{ matrix.image }}
+        env:
+          MYSQL_RANDOM_ROOT_PASSWORD: 'yes'
+          MYSQL_DATABASE: outsynth_test
+          MYSQL_USER: test
+          MYSQL_PASSWORD: ${{ format('ci-{0}-{1}', github.run_id, github.run_attempt) }}
+        ports: ['127.0.0.1:3306:3306']
+        options: --health-cmd="mysqladmin ping || mariadb-admin ping" --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql
+      - run: composer install --no-dev --no-interaction
+      - run: php tests/Integration/database.php
+        env:
+          OUTSYNTH_TEST_DSN: mysql:host=127.0.0.1;dbname=outsynth_test;charset=utf8mb4
+          OUTSYNTH_TEST_USER: test
+          OUTSYNTH_TEST_PASSWORD: ${{ format('ci-{0}-{1}', github.run_id, github.run_attempt) }}
+  browsers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_sqlite
+      - run: composer install --no-dev --no-interaction
+      - run: npm ci --ignore-scripts
+      - run: npm audit --audit-level=moderate
+      - run: find client public tests/Browser -name '*.js' -print0 | xargs -0 -n1 node --check
+      - run: npm run build
+      - run: git diff --exit-code public client
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npm test
