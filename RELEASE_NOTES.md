@@ -21,4 +21,4 @@ Back up the private database and configuration. Stop writers, install with `comp
 
 The rules caught 25.03% of synthetic bots at the high threshold. Identical observations can describe a human or automation. Hardware comparisons and automated blocking remain experimental. Review the [final release report](docs/implementation/final-release-report.md) and [security audit](docs/implementation/security-audit.md) before deployment.
 
-Released under the [MIT license](LICENSE). Copyright (c) 2026 Norbert Sowinski.
+Released under the [MIT license](LICENSE). Copyright (c) 2027 Norbert Sowinski.

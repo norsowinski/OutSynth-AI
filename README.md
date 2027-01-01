@@ -124,4 +124,4 @@ Website operators are responsible for lawful processing, applicable disclosures 
 
 OutSynth AI is developed by [Norbert Sowinski](https://github.com/norsowinski).
 
-Copyright (c) 2026 Norbert Sowinski
+Copyright (c) 2027 Norbert Sowinski

@@ -8,7 +8,7 @@
 
 The public experimental Alpha provides a complete local collection, review, training and monitoring workflow. It ships with an empty model registry, no empirical datasets, no hardware reference measurements and no default credentials. Operators own their evidence, labels, models and evaluation. These distribution defaults meet the intended scope. Synthetic scenarios are for testing, demonstrations, simulation and development validation.
 
-The project is distributed under the [MIT license](../../LICENSE). Copyright (c) 2026 Norbert Sowinski.
+The project is distributed under the [MIT license](../../LICENSE). Copyright (c) 2027 Norbert Sowinski.
 
 ## Installation
 
